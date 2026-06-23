@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Agents | Dasha</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { font-family: 'Inter', sans-serif; }
+    body { background: #F1F5F9; }
+    .sidebar { width: 240px; min-height: 100vh; background: #fff; border-right: 1px solid #E2E8F0; position: fixed; top: 0; left: 0; display: flex; flex-direction: column; }
+    .main-content { margin-left: 240px; min-height: 100vh; }
+    .nav-label { font-size: 10px; font-weight: 600; color: #94A3B8; letter-spacing: 0.08em; text-transform: uppercase; padding: 0 16px; margin: 20px 0 6px; }
+    .nav-item { display: flex; align-items: center; gap: 10px; padding: 8px 16px; margin: 2px 8px; border-radius: 8px; font-size: 13.5px; color: #64748B; text-decoration: none; cursor: pointer; transition: all 0.15s; }
+    .nav-item:hover { background: #F8FAFC; color: #1E293B; }
+    .nav-item.active { background: #F0EBFF; color: #7C3AED; font-weight: 500; }
+    .nav-item svg { width: 16px; height: 16px; flex-shrink: 0; }
+    .badge { font-size: 10px; font-weight: 600; padding: 2px 7px; border-radius: 99px; margin-left: auto; }
+    .card { background: #fff; border: 1px solid #E2E8F0; border-radius: 14px; }
+    .top-bar { background: #fff; border-bottom: 1px solid #E2E8F0; padding: 0 28px; height: 60px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 10; }
+    .agent-card { background: #fff; border: 1px solid #E2E8F0; border-radius: 14px; padding: 22px; display: flex; flex-direction: column; gap: 14px; }
+    .agent-tag { font-size: 10px; font-weight: 700; letter-spacing: 0.06em; padding: 4px 10px; border-radius: 99px; display: inline-flex; align-items: center; gap: 5px; }
+    .agent-output { background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 10px; padding: 14px; font-size: 13px; color: #475569; overflow-y: auto; height: 220px; line-height: 1.6; }
+    .agent-output.prose h1, .agent-output.prose h2, .agent-output.prose h3 { font-size: 14px; font-weight: 600; color: #1E293B; margin: 10px 0 6px; }
+    .agent-output.prose p { margin: 0 0 8px; }
+    .agent-output.prose ul { padding-left: 18px; margin: 6px 0; }
+    .agent-output.prose li { margin: 3px 0; }
+    .url-display { font-size: 12px; font-family: monospace; padding: 8px 12px; background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px; color: #64748B; }
+    .btn-primary { font-size: 13px; font-weight: 600; padding: 10px 18px; border-radius: 9px; border: none; cursor: pointer; transition: all 0.15s; width: 100%; }
+    .btn-green { background: #0D9E75; color: #fff; }
+    .btn-green:hover { background: #0A8A65; }
+    .btn-blue { background: #2563EB; color: #fff; }
+    .btn-blue:hover { background: #1D4ED8; }
+    .btn-purple { background: #7C3AED; color: #fff; }
+    .btn-purple:hover { background: #6D28D9; }
+    .btn-teal { background: #0891B2; color: #fff; }
+    .btn-teal:hover { background: #0E7490; }
+    .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+    .gamma-card { background: #fff; border: 2px solid #7C3AED; border-radius: 14px; padding: 22px; display: flex; flex-direction: column; gap: 14px; }
+  </style>
+</head>
+<body>
+
+<!-- Sidebar -->
+<aside class="sidebar">
+  <div style="padding: 20px 16px 12px; border-bottom: 1px solid #F1F5F9;">
+    <div style="display:flex; align-items:center; gap:9px;">
+      <div style="width:32px;height:32px;background:#7C3AED;border-radius:9px;display:flex;align-items:center;justify-content:center;">
+        <svg width="18" height="18" fill="none" viewBox="0 0 24 24"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" fill="white"/></svg>
+      </div>
+      <span style="font-size:16px;font-weight:700;color:#0F172A;">Dasha</span>
+    </div>
+  </div>
+  <nav style="flex:1; overflow-y:auto; padding-bottom:16px;">
+    <div class="nav-label">General</div>
+    <a href="index.html" class="nav-item active">
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+      Dashboard
+    </a>
+    <a href="#" class="nav-item" style="pointer-events: none; opacity: 0.7;">
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg>
+      Performance
+      <span class="badge" style="background: #F1F5F9; color: #94A3B8; border: 1px solid #E2E8F0; margin-left: auto;">TBA</span>
+    </a>
+
+    <a href="#" class="nav-item" style="pointer-events: none; opacity: 0.7;">
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M21 21l-4.35-4.35M11 19A8 8 0 1 0 11 3a8 8 0 0 0 0 16z"/></svg>
+      Keywords
+      <span class="badge" style="background: #F1F5F9; color: #94A3B8; border: 1px solid #E2E8F0; margin-left: auto;">TBA</span>
+    </a>
+
+    <div class="nav-label">Tools</div>
+    <a href="advanced.html" class="nav-item">
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M9 19v-6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2zm0 0V9a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v10m-6 0a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2m0 0V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-2a2 2 0 0 1-2-2z"/></svg>
+      Advanced Analytics
+    </a>
+    <a href="ai_center.html" class="nav-item">
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm0 0v4m0 14v-4m10-6h-4M6 12H2m15.07-7.07-2.83 2.83M8.76 15.24l-2.83 2.83m0-11.31 2.83 2.83m6.48 6.48 2.83 2.83"/></svg>
+      AI Agents
+      <span class="badge" style="background:#F0EBFF;color:#7C3AED;">3</span>
+    </a>
+    <a href="memory.html" class="nav-item">
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v18m0 0h10a2 2 0 0 0 2-2V9M9 21H5a2 2 0 0 1-2-2V9m0 0h18"/></svg>
+      Memory Bank
+    </a>
+
+    <!-- Muted Fallbacks under Support Section -->
+    <a href="#" class="nav-item" style="pointer-events: none; opacity: 0.7;">
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M4.93 4.93a10 10 0 0 0 0 14.14"/></svg>
+      Settings
+      <span class="badge" style="background: #F1F5F9; color: #94A3B8; border: 1px solid #E2E8F0; margin-left: auto;">TBA</span>
+    </a>
+
+    <a href="#" class="nav-item" style="pointer-events: none; opacity: 0.7;">
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4m0-4h.01"/></svg>
+      Help
+      <span class="badge" style="background: #F1F5F9; color: #94A3B8; border: 1px solid #E2E8F0; margin-left: auto;">TBA</span>
+    </a>
+  </nav>
+
+
+
+
+  <div style="padding:14px 12px; border-top:1px solid #F1F5F9;">
+    <div style="display:flex;align-items:center;gap:10px;padding:10px 12px;background:#F8FAFC;border-radius:10px;border:1px solid #E2E8F0;">
+      <div style="width:32px;height:32px;background:linear-gradient(135deg,#0D9E75,#0891B2);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:white;flex-shrink:0;">AS</div>
+      <div style="min-width:0;"><div style="font-size:12px;font-weight:600;color:#1E293B;">Dasha</div><div style="font-size:11px;color:#94A3B8;">Pro Plan</div></div>
+    </div>
+  </div>
+</aside>
+
+<div class="main-content">
+  <header class="top-bar">
+    <div style="display:flex;align-items:center;gap:8px;">
+      <a href="index.html" style="font-size:13px;color:#94A3B8;text-decoration:none;">Dashboard</a>
+      <span style="color:#CBD5E1;">›</span>
+      <span style="font-size:13px;color:#1E293B;font-weight:500;">AI Agents</span>
+    </div>
+  </header>
+
+  <main style="padding:24px 28px;max-width:1280px;">
+    <div style="margin-bottom:22px;">
+      <h1 style="font-size:22px;font-weight:700;color:#0F172A;">AI Agents</h1>
+      <p style="font-size:13px;color:#64748B;margin-top:2px;">Claude-powered diagnostics for your SEO stack.</p>
+    </div>
+
+    <!-- Alpha + Beta -->
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;">
+
+      <!-- Agent Alpha -->
+      <div class="agent-card">
+        <div style="display:flex;align-items:center;justify-content:space-between;padding-bottom:12px;border-bottom:1px solid #F1F5F9;">
+          <div>
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:3px;">
+              <span class="agent-tag" style="background:#DCFCE7;color:#16A34A;">● Alpha</span>
+              <span style="font-size:14px;font-weight:600;color:#1E293B;">Website SEO</span>
+            </div>
+            <p style="font-size:12px;color:#64748B;">Claude analyzing traffic & keywords</p>
+          </div>
+          <select id="alphaMode" style="font-size:11px;border:1px solid #E2E8F0;border-radius:7px;padding:5px 10px;color:#475569;background:#fff;outline:none;">
+            <option value="true">Simulation Mode</option>
+            <option value="false">Live Connection</option>
+          </select>
+        </div>
+        <div class="url-display" id="alphaUrl">https://github.com/Vedantgosling/AI-Demo-WA</div>
+        <button id="btnAlpha" class="btn-primary btn-green">Run Website Diagnostics</button>
+        <div id="alphaOutput" class="agent-output prose"><span style="color:#94A3B8;font-style:italic;">Awaiting command…</span></div>
+      </div>
+
+      <!-- Agent Beta -->
+      <div class="agent-card">
+        <div style="padding-bottom:12px;border-bottom:1px solid #F1F5F9;">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:3px;">
+            <span class="agent-tag" style="background:#EFF6FF;color:#2563EB;">● Beta</span>
+            <span style="font-size:14px;font-weight:600;color:#1E293B;">Repo Discoverability</span>
+          </div>
+          <p style="font-size:12px;color:#64748B;">Claude analyzing GitHub architecture</p>
+        </div>
+        <div class="url-display" id="betaUrl">https://github.com/Vedantgosling/AI-Demo-WA</div>
+        <button id="btnBeta" class="btn-primary btn-blue">Run Source Code Diagnostics</button>
+        <div id="betaOutput" class="agent-output prose"><span style="color:#94A3B8;font-style:italic;">Awaiting command…</span></div>
+      </div>
+    </div>
+
+    <!-- Agent Gamma -->
+    <div class="gamma-card">
+      <div style="display:flex;align-items:center;justify-content:space-between;padding-bottom:12px;border-bottom:1px solid #EDE9FE;">
+        <div>
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:3px;">
+            <span class="agent-tag" style="background:#F0EBFF;color:#7C3AED;">⚡ Gamma</span>
+            <span style="font-size:14px;font-weight:600;color:#1E293B;">The Architect</span>
+          </div>
+          <p style="font-size:12px;color:#64748B;">Human-in-the-loop: Analyzes, previews, and commits PRs autonomously.</p>
+        </div>
+        <span style="font-size:11px;font-weight:600;padding:4px 12px;border-radius:99px;background:#F0EBFF;color:#7C3AED;">Autonomous</span>
+      </div>
+      <div class="url-display" id="gammaUrl">https://github.com/Vedantgosling/AI-Demo-WA</div>
+      <button id="btnGammaPreview" class="btn-primary btn-purple">Step 1 — Analyze & Generate SEO Changes</button>
+      <div id="gammaOutput" class="agent-output" style="height:160px;"><span style="color:#94A3B8;font-style:italic;">Standing by to fetch and rewrite code…</span></div>
+      <button id="btnGammaCommit" class="btn-primary btn-teal" style="display:none;">Step 2 — Approve & Open Pull Request</button>
+    </div>
+  </main>
+</div>
+
+<script>
+  const agentUrl = 'https://github.com/Vedantgosling/AI-Demo-WA';
+
+  async function runAgent(btnId, outputId, endpoint, extraParams = '') {
+    const btn = document.getElementById(btnId);
+    const out = document.getElementById(outputId);
+    const orig = btn.innerText;
+    btn.disabled = true; btn.style.opacity = '0.6';
+    btn.innerText = 'Running… please wait';
+    out.innerHTML = '<span style="color:#7C3AED;font-style:italic;">Agent is processing…</span>';
+    try {
+      const res = await fetch(`${endpoint}?url=${encodeURIComponent(agentUrl)}${extraParams}`);
+      const data = await res.json();
+      if (data.status === 'SUCCESS') {
+        out.innerHTML = typeof marked !== 'undefined' ? marked.parse(data.analysis || data.preview || '') : (data.analysis || data.preview || JSON.stringify(data));
+      } else {
+        out.innerHTML = `<span style="color:#DC2626;">System failure: ${data.message}</span>`;
+      }
+      return data;
+    } catch (e) {
+      out.innerHTML = '<span style="color:#DC2626;">Connection error.</span>';
+    } finally {
+      btn.disabled = false; btn.style.opacity = '1'; btn.innerText = orig;
+    }
+  }
+
+  document.getElementById('btnAlpha').addEventListener('click', async (e) => {
+    const mock = document.getElementById('alphaMode').value;
+    await runAgent('btnAlpha', 'alphaOutput', '/api/ai-alpha', `&mock=${mock}`);
+  });
+
+  document.getElementById('btnBeta').addEventListener('click', () => {
+    runAgent('btnBeta', 'betaOutput', '/api/ai-beta');
+  });
+
+  document.getElementById('btnGammaPreview').addEventListener('click', async () => {
+    const btn = document.getElementById('btnGammaPreview');
+    const out = document.getElementById('gammaOutput');
+    const commitBtn = document.getElementById('btnGammaCommit');
+    const orig = btn.innerText;
+    btn.disabled = true; btn.style.opacity = '0.6';
+    btn.innerText = 'Rewriting code… (~10s)';
+    out.innerHTML = '<span style="color:#7C3AED;font-style:italic;">Scanning repo… Agent Gamma is rewriting code…</span>';
+    commitBtn.style.display = 'none';
+    try {
+      const res = await fetch(`/api/ai-gamma-preview?url=${encodeURIComponent(agentUrl)}`);
+      const data = await res.json();
+      if (data.status === 'SUCCESS') {
+        out.innerHTML = `
+          <div style="color:#16A34A;font-weight:600;margin-bottom:8px;">✓ Rewrite complete: <span style="font-family:monospace;color:#2563EB;">${data.file_path}</span></div>
+          <p style="font-size:11px;color:#64748B;margin-bottom:8px;">Preview of proposed changes:</p>
+          <pre style="font-size:11px;color:#475569;background:#F1F5F9;padding:10px;border-radius:8px;white-space:pre-wrap;overflow-x:auto;">${data.preview}</pre>`;
+        commitBtn.style.display = 'block';
+      } else {
+        out.innerHTML = `<span style="color:#DC2626;">System failure: ${data.message}</span>`;
+      }
+    } catch(e) {
+      out.innerHTML = '<span style="color:#DC2626;">Connection error.</span>';
+    } finally {
+      btn.disabled = false; btn.style.opacity = '1'; btn.innerText = orig;
+    }
+  });
+
+  document.getElementById('btnGammaCommit').addEventListener('click', async () => {
+    const btn = document.getElementById('btnGammaCommit');
+    const out = document.getElementById('gammaOutput');
+    btn.disabled = true; btn.style.opacity = '0.6'; btn.innerText = 'Authenticating… please wait';
+    out.innerHTML = '<span style="color:#0D9E75;font-style:italic;">Authenticating with GitHub… Creating branch… Opening PR…</span>';
+    try {
+      const res = await fetch(`/api/ai-gamma-commit?url=${encodeURIComponent(agentUrl)}`);
+      const data = await res.json();
+      if (data.status === 'SUCCESS') {
+        out.innerHTML = `
+          <div style="color:#16A34A;font-weight:600;margin-bottom:6px;">🎉 Pull Request created successfully!</div>
+          <p style="color:#475569;font-size:13px;">Code pushed and logged to Memory Bank.</p>
+          <a href="${data.pr_url}" target="_blank" style="display:inline-block;margin-top:10px;font-size:13px;font-weight:600;color:#7C3AED;text-decoration:none;border:1px solid #E2E8F0;padding:6px 14px;border-radius:8px;background:#F8FAFC;">View PR on GitHub →</a>`;
+      } else {
+        out.innerHTML = `<span style="color:#DC2626;">Commit failure: ${data.message}</span>`;
+        btn.disabled = false; btn.style.opacity = '1'; btn.innerText = 'Retry Step 2 — Approve & Open Pull Request';
+      }
+    } catch(e) {
+      out.innerHTML = '<span style="color:#DC2626;">Connection error.</span>';
+      btn.disabled = false; btn.style.opacity = '1'; btn.innerText = 'Retry Step 2 — Approve & Open Pull Request';
+    }
+  });
+</script>
+</body>
+</html>

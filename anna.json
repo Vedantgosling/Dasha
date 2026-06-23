@@ -1,0 +1,13 @@
+{
+  "name": "DASHA-autoSEO",
+  "description": "Autonomous SEO workflow that analyzes traffic, audits pages, and automatically generates SEO-optimized GitHub PRs.",
+  "version": "1.0.0",
+  "ui": {
+    "entry": "public/index.html"
+  },
+  "permissions": [
+    "network",
+    "storage",
+    "executa"
+  ]
+}

@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dasha Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { font-family: 'Inter', sans-serif; }
+    body { background: #F1F5F9; }
+    .sidebar { width: 240px; min-height: 100vh; background: #fff; border-right: 1px solid #E2E8F0; position: fixed; top: 0; left: 0; display: flex; flex-direction: column; }
+    .main-content { margin-left: 240px; min-height: 100vh; }
+    .nav-label { font-size: 10px; font-weight: 600; color: #94A3B8; letter-spacing: 0.08em; text-transform: uppercase; padding: 0 16px; margin: 20px 0 6px; }
+    .nav-item { display: flex; align-items: center; gap: 10px; padding: 8px 16px; margin: 2px 8px; border-radius: 8px; font-size: 13.5px; color: #64748B; text-decoration: none; cursor: pointer; transition: all 0.15s; }
+    .nav-item:hover { background: #F8FAFC; color: #1E293B; }
+    .nav-item.active { background: #F0EBFF; color: #7C3AED; font-weight: 500; }
+    .nav-item svg { width: 16px; height: 16px; flex-shrink: 0; }
+    .badge { font-size: 10px; font-weight: 600; padding: 2px 7px; border-radius: 99px; margin-left: auto; }
+    .stat-card { background: #fff; border: 1px solid #E2E8F0; border-radius: 14px; padding: 20px 22px; }
+    .stat-card .label { font-size: 12px; color: #94A3B8; font-weight: 500; margin-bottom: 6px; }
+    .stat-card .value { font-size: 26px; font-weight: 700; color: #0F172A; letter-spacing: -0.5px; }
+    .stat-card .change { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 99px; margin-left: 10px; }
+    .change.up { background: #DCFCE7; color: #16A34A; }
+    .change.down { background: #FEF2F2; color: #DC2626; }
+    .card { background: #fff; border: 1px solid #E2E8F0; border-radius: 14px; }
+    .section-title { font-size: 14px; font-weight: 600; color: #1E293B; }
+    .section-sub { font-size: 12px; color: #94A3B8; }
+    .pill { font-size: 11px; font-weight: 600; padding: 4px 12px; border-radius: 99px; }
+    .pill-amber { background: #FEF3C7; color: #D97706; }
+    .pill-purple { background: #F0EBFF; color: #7C3AED; }
+    .pill-green { background: #DCFCE7; color: #16A34A; }
+    .pill-red { background: #FEF2F2; color: #DC2626; }
+    .pill-blue { background: #EFF6FF; color: #2563EB; }
+    .top-bar { background: #fff; border-bottom: 1px solid #E2E8F0; padding: 0 28px; height: 60px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 10; }
+    .search-box { display: flex; align-items: center; gap: 8px; background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 8px; padding: 7px 14px; flex: 1; max-width: 380px; }
+    .search-box input { border: none; background: transparent; outline: none; font-size: 13px; color: #334155; width: 100%; }
+    .run-btn { background: #7C3AED; color: #fff; font-size: 13px; font-weight: 600; padding: 8px 18px; border-radius: 9px; border: none; cursor: pointer; transition: background 0.15s; }
+    .run-btn:hover { background: #6D28D9; }
+    .url-input { flex: 1; padding: 8px 14px; border: 1px solid #E2E8F0; border-radius: 9px; font-size: 13px; outline: none; color: #334155; background: #F8FAFC; }
+    .url-input:focus { border-color: #7C3AED; background: #fff; }
+    table { width: 100%; border-collapse: collapse; }
+    th { font-size: 11px; font-weight: 600; color: #94A3B8; text-transform: uppercase; letter-spacing: 0.05em; padding: 10px 16px; text-align: left; border-bottom: 1px solid #F1F5F9; }
+    td { font-size: 13px; color: #475569; padding: 11px 16px; border-bottom: 1px solid #F8FAFC; }
+    td.kw { font-weight: 500; color: #1E293B; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: #FAFBFC; }
+    .timeline-dot { width: 10px; height: 10px; border-radius: 50%; background: #7C3AED; border: 2px solid #fff; box-shadow: 0 0 0 2px #E2E8F0; flex-shrink: 0; margin-top: 4px; }
+    .toggle-btn { font-size: 12px; font-weight: 500; padding: 6px 14px; border-radius: 8px; border: 1px solid #E2E8F0; background: #fff; color: #475569; cursor: pointer; transition: all 0.15s; }
+    .toggle-btn:hover { background: #F8FAFC; }
+    .toggle-btn.live { border-color: #10B981; color: #059669; background: #ECFDF5; }
+  </style>
+</head>
+<body>
+
+<!-- Sidebar -->
+<aside class="sidebar">
+  <div style="padding: 20px 16px 12px; border-bottom: 1px solid #F1F5F9;">
+    <div style="display:flex; align-items:center; gap:9px;">
+      <div style="width:32px;height:32px;background:#7C3AED;border-radius:9px;display:flex;align-items:center;justify-content:center;">
+        <svg width="18" height="18" fill="none" viewBox="0 0 24 24"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" fill="white"/></svg>
+      </div>
+      <span style="font-size:16px;font-weight:700;color:#0F172A;">Dasha-AI SEO</span>
+    </div>
+  </div>
+
+  <nav style="flex:1; overflow-y:auto; padding-bottom:16px;">
+    <div class="nav-label">General</div>
+    <a href="index.html" class="nav-item active">
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+      Dashboard
+    </a>
+    <a href="#" class="nav-item" style="pointer-events: none; opacity: 0.7;">
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg>
+      Performance
+      <span class="badge" style="background: #F1F5F9; color: #94A3B8; border: 1px solid #E2E8F0; margin-left: auto;">TBA</span>
+    </a>
+
+    <a href="#" class="nav-item" style="pointer-events: none; opacity: 0.7;">
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M21 21l-4.35-4.35M11 19A8 8 0 1 0 11 3a8 8 0 0 0 0 16z"/></svg>
+      Keywords
+      <span class="badge" style="background: #F1F5F9; color: #94A3B8; border: 1px solid #E2E8F0; margin-left: auto;">TBA</span>
+    </a>
+
+    <div class="nav-label">Tools</div>
+    <a href="advanced.html" class="nav-item" onclick="window.location.href='advanced.html'; return false;">
+      <svg>...</svg>
+      Advanced Analytics
+    </a>
+
+    <a href="ai_center.html" class="nav-item">
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2zm0 0v4m0 14v-4m10-6h-4M6 12H2m15.07-7.07-2.83 2.83M8.76 15.24l-2.83 2.83m0-11.31 2.83 2.83m6.48 6.48 2.83 2.83"/></svg>
+      AI Agents
+      <span class="badge" style="background:#F0EBFF;color:#7C3AED;">3</span>
+    </a>
+    <a href="memory.html" class="nav-item">
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v18m0 0h10a2 2 0 0 0 2-2V9M9 21H5a2 2 0 0 1-2-2V9m0 0h18"/></svg>
+      Memory Bank
+    </a>
+
+    <!-- Muted Fallbacks under Support Section -->
+    <a href="#" class="nav-item" style="pointer-events: none; opacity: 0.7;">
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M4.93 4.93a10 10 0 0 0 0 14.14"/></svg>
+      Settings
+      <span class="badge" style="background: #F1F5F9; color: #94A3B8; border: 1px solid #E2E8F0; margin-left: auto;">TBA</span>
+    </a>
+
+    <a href="#" class="nav-item" style="pointer-events: none; opacity: 0.7;">
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4m0-4h.01"/></svg>
+      Competitor
+      <span class="badge" style="background: #F1F5F9; color: #94A3B8; border: 1px solid #E2E8F0; margin-left: auto;">TBA</span>
+    </a>
+  </nav>
+
+  <div style="padding:14px 12px; border-top:1px solid #F1F5F9;">
+    <div style="display:flex;align-items:center;gap:10px;padding:10px 12px;background:#F8FAFC;border-radius:10px;border:1px solid #E2E8F0;">
+      <div style="width:32px;height:32px;background:linear-gradient(135deg,#0D9E75,#0891B2);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:white;flex-shrink:0;">AS</div>
+      <div style="min-width:0;">
+        <div style="font-size:12px;font-weight:600;color:#1E293B;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Dasha</div>
+        <div style="font-size:11px;color:#94A3B8;">Pro Plan</div>
+      </div>
+    </div>
+  </div>
+</aside>
+
+<!-- Main -->
+<div class="main-content">
+
+  <!-- Top bar -->
+  <header class="top-bar">
+    <div class="search-box">
+      <svg width="15" height="15" fill="none" viewBox="0 0 24 24" stroke="#94A3B8" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+      <input type="text" id="targetUrl" placeholder="Enter URL to audit (e.g. https://example.com)">
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;margin-left:16px;">
+      <button id="toggleDataBtn" class="toggle-btn">Switch to Real GSC Data</button>
+      <span id="engineMode" class="pill pill-amber">Initializing…</span>
+      <button id="runAuditBtn" class="run-btn">Run Audit</button>
+    </div>
+  </header>
+
+  <main style="padding: 24px 28px; max-width: 1280px;">
+
+    <!-- Page header -->
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:22px;">
+      <h1 style="font-size:22px;font-weight:700;color:#0F172A;">Dashboard</h1>
+      <div style="display:flex;align-items:center;gap:10px;">
+        <span style="font-size:12px;color:#64748B;">Oct 18 – Nov 18</span>
+        <select style="font-size:12px;border:1px solid #E2E8F0;border-radius:7px;padding:5px 10px;color:#475569;background:#fff;outline:none;">
+          <option>Monthly</option><option>Weekly</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Stat Cards Row -->
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px;">
+      <div class="stat-card">
+        <div class="label">Total Clicks</div>
+        <div style="display:flex;align-items:baseline;flex-wrap:wrap;gap:4px;">
+          <span class="value" id="statClicks">0</span>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="label">Total Impressions</div>
+        <div style="display:flex;align-items:baseline;gap:4px;">
+          <span class="value" id="statImpressions">0</span>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="label">Avg. CTR</div>
+        <div style="display:flex;align-items:baseline;gap:4px;">
+          <span class="value" id="statCtr" style="color:#0D9E75;">0%</span>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="label">Avg. Position</div>
+        <div style="display:flex;align-items:baseline;gap:4px;">
+          <span class="value" id="statPosition" style="color:#2563EB;">0</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Technical SEO Health row -->
+    <div class="card" style="padding:20px 22px;margin-bottom:20px;">
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:16px;align-items:center;">
+        <div>
+          <div class="section-title">Technical SEO Health</div>
+          <div class="section-sub" style="margin-top:3px;">Live via PageSpeed Insights</div>
+        </div>
+        <div style="text-align:center;">
+          <div style="font-size:11px;color:#94A3B8;margin-bottom:4px;">Performance Score</div>
+          <span id="speedScore" style="font-size:24px;font-weight:700;color:#D97706;">Loading…</span>
+        </div>
+        <div style="text-align:center;">
+          <div style="font-size:11px;color:#94A3B8;margin-bottom:4px;">First Contentful Paint</div>
+          <span id="speedFcp" style="font-size:18px;font-weight:600;color:#1E293B;">-</span>
+        </div>
+        <div style="text-align:center;">
+          <div style="font-size:11px;color:#94A3B8;margin-bottom:4px;">Largest Contentful Paint</div>
+          <span id="speedLcp" style="font-size:18px;font-weight:600;color:#1E293B;">-</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Chart + Summary Row -->
+    <div style="display:grid;grid-template-columns:1fr 340px;gap:16px;margin-bottom:20px;">
+
+      <!-- Main chart -->
+      <div class="card" style="padding:22px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+          <div>
+            <div class="section-title">Organic Growth Trend</div>
+            <div class="section-sub">Last 30 days</div>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <span style="font-size:11px;color:#64748B;display:flex;align-items:center;gap:5px;"><span style="width:10px;height:3px;background:#0D9E75;display:inline-block;border-radius:2px;"></span>Clicks</span>
+            <span style="font-size:11px;color:#64748B;display:flex;align-items:center;gap:5px;"><span style="width:10px;height:3px;background:#7C3AED;display:inline-block;border-radius:2px;"></span>Impressions</span>
+          </div>
+        </div>
+        <div style="height:220px;position:relative;">
+          <canvas id="performanceChart"></canvas>
+        </div>
+      </div>
+
+      <!-- SEO Score panel -->
+      <div class="card" style="padding:22px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+          <div class="section-title">SEO Health Score</div>
+          <select style="font-size:11px;border:1px solid #E2E8F0;border-radius:7px;padding:4px 8px;color:#64748B;background:#fff;outline:none;">
+            <option>Weekly</option><option>Monthly</option>
+          </select>
+        </div>
+        <div style="margin-bottom:6px;">
+          <div style="font-size:32px;font-weight:700;color:#0F172A;letter-spacing:-1px;" id="seoScore">92</div>
+          <div style="display:flex;align-items:center;gap:6px;margin-top:4px;">
+            <span class="pill pill-green" style="font-size:10px;">▲ 8.3%</span>
+            <span style="font-size:11px;color:#94A3B8;">vs last week</span>
+          </div>
+        </div>
+        <div style="height:130px;position:relative;margin:12px 0;">
+          <canvas id="scoreChart"></canvas>
+        </div>
+        <div style="display:flex;justify-content:space-between;margin-top:4px;">
+          <span style="font-size:10px;color:#CBD5E1;">Sun</span>
+          <span style="font-size:10px;color:#CBD5E1;">Mon</span>
+          <span style="font-size:10px;font-weight:600;color:#7C3AED;">Tue</span>
+          <span style="font-size:10px;color:#CBD5E1;">Wed</span>
+          <span style="font-size:10px;color:#CBD5E1;">Thu</span>
+          <span style="font-size:10px;color:#CBD5E1;">Fri</span>
+          <span style="font-size:10px;color:#CBD5E1;">Sat</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Keywords Table + Memory Timeline -->
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+
+      <!-- Keywords table -->
+      <div class="card">
+        <div style="padding:18px 20px 12px;border-bottom:1px solid #F1F5F9;display:flex;align-items:center;justify-content:space-between;">
+          <div class="section-title">Top Search Queries</div>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Keyword Phrase</th>
+              <th style="text-align:right;">Clicks</th>
+              <th style="text-align:right;">Impressions</th>
+              <th style="text-align:right;">Avg. Rank</th>
+            </tr>
+          </thead>
+          <tbody id="keywordTableBody">
+            <tr><td colspan="4" style="color:#94A3B8;font-size:12px;text-align:center;padding:24px;">Loading data…</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Memory Timeline -->
+      <div class="card" style="padding:20px 22px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+          <div class="section-title">AI Action Timeline</div>
+          <a href="memory.html" style="font-size:12px;color:#7C3AED;font-weight:500;text-decoration:none;">See all →</a>
+        </div>
+        <div id="memoryTimeline" style="display:flex;flex-direction:column;gap:16px;">
+          <p style="font-size:12px;color:#94A3B8;">Loading timeline…</p>
+        </div>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<script src="app.js"></script>
+<script>
+  // Patch layout to prevent inherited styling contamination
+  document.addEventListener('DOMContentLoaded', () => {
+    // Enforce explicit light background overrides on structural frames
+    const mainContent = document.querySelector('.main-content');
+    if (mainContent) { mainContent.style.background = '#F1F5F9'; }
+    document.body.style.background = '#F1F5F9';
+
+    const ctx2 = document.getElementById('scoreChart').getContext('2d');
+    new Chart(ctx2, {
+      type: 'bar',
+      data: {
+        labels: ['S','M','T','W','T','F','S'],
+        datasets: [{
+          data: [60, 72, 92, 55, 68, 80, 74],
+          backgroundColor: (ctx) => ctx.dataIndex === 2 ? '#7C3AED' : '#EDE9FE',
+          borderRadius: 5,
+          borderSkipped: false,
+        }]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { display: false },
+          y: { display: false, min: 0, max: 110 }
+        }
+      }
+    });
+
+    // Patch keyword table rows gracefully without overriding explicit style declarations
+    const tbody = document.getElementById('keywordTableBody');
+    const observer = new MutationObserver(() => {
+      tbody.querySelectorAll('tr').forEach(row => {
+        row.style.borderBottom = '1px solid #F8FAFC';
+        row.style.transition = 'background 0.1s';
+        row.addEventListener('mouseenter', () => row.style.background = '#FAFBFC');
+        row.addEventListener('mouseleave', () => row.style.background = '');
+        row.querySelectorAll('td').forEach(td => {
+          td.style.fontSize = '13px';
+          td.style.color = '#475569';
+          td.style.padding = '11px 16px';
+        });
+        const first = row.querySelector('td:first-child');
+        if (first) { first.style.fontWeight = '500'; first.style.color = '#1E293B'; }
+        const last = row.querySelector('td:last-child');
+        if (last) { last.style.color = '#2563EB'; last.style.fontWeight = '600'; }
+      });
+    });
+    observer.observe(tbody, { childList: true, subtree: true });
+
+    // Patch memory timeline elements cleanly
+    const timeline = document.getElementById('memoryTimeline');
+    const timelineObserver = new MutationObserver(() => {
+      timeline.querySelectorAll('div.relative').forEach(item => {
+        item.style.display = 'flex';
+        item.style.gap = '12px';
+        item.style.alignItems = 'flex-start';
+        const dot = item.querySelector('div.absolute');
+        if (dot) {
+          dot.style.position = 'static';
+          dot.style.width = '10px';
+          dot.style.height = '10px';
+          dot.style.borderRadius = '50%';
+          dot.style.background = '#7C3AED';
+          dot.style.border = '2px solid #fff';
+          dot.style.boxShadow = '0 0 0 2px #E2E8F0';
+          dot.style.flexShrink = '0';
+          dot.style.marginTop = '4px';
+        }
+        item.querySelectorAll('span.text-xs.font-bold').forEach(el => {
+          el.style.color = '#7C3AED';
+          el.style.fontSize = '11px';
+        });
+        item.querySelectorAll('h4').forEach(el => {
+          el.style.fontSize = '13px';
+          el.style.fontWeight = '600';
+          el.style.color = '#1E293B';
+          el.style.margin = '2px 0';
+        });
+        item.querySelectorAll('p.text-xs').forEach(el => {
+          el.style.fontSize = '12px';
+          el.style.color = '#64748B';
+        });
+        item.querySelectorAll('a').forEach(el => {
+          el.style.fontSize = '12px';
+          el.style.background = '#F8FAFC';
+          el.style.color = '#475569';
+          el.style.border = '1px solid #E2E8F0';
+          el.style.padding = '4px 10px';
+          el.style.borderRadius = '6px';
+          el.style.textDecoration = 'none';
+          el.style.display = 'inline-block';
+          el.style.marginTop = '6px';
+        });
+      });
+    });
+    timelineObserver.observe(timeline, { childList: true, subtree: true });
+
+    // Score badge colors
+    const speedScoreEl = document.getElementById('speedScore');
+    const scoreObserver = new MutationObserver(() => {
+      const txt = speedScoreEl.textContent;
+      if (txt.includes('Loading') || txt === 'Offline' || txt === 'API Error') {
+        speedScoreEl.style.color = '#94A3B8';
+      } else {
+        const score = parseInt(txt);
+        if (score >= 90) speedScoreEl.style.color = '#16A34A';
+        else if (score >= 50) speedScoreEl.style.color = '#D97706';
+        else speedScoreEl.style.color = '#DC2626';
+      }
+      speedScoreEl.className = '';
+      speedScoreEl.style.fontSize = '24px';
+      speedScoreEl.style.fontWeight = '700';
+    });
+    scoreObserver.observe(speedScoreEl, { childList: true, characterData: true, subtree: true });
+
+    const modeEl = document.getElementById('engineMode');
+    const modeObserver = new MutationObserver(() => {
+      modeEl.className = 'pill';
+      const txt = modeEl.textContent;
+      if (txt.includes('ERROR') || txt.includes('Error')) modeEl.classList.add('pill-red');
+      else if (txt.includes('LIVE') || txt.includes('COMPETITOR')) modeEl.classList.add('pill-green');
+      else modeEl.classList.add('pill-amber');
+    });
+    modeObserver.observe(modeEl, { childList: true, characterData: true, subtree: true });
+
+    const toggleBtn = document.getElementById('toggleDataBtn');
+    toggleBtn.addEventListener('click', () => {
+      setTimeout(() => {
+        const isLive = toggleBtn.innerText.includes('Mock');
+        toggleBtn.className = isLive ? 'toggle-btn live' : 'toggle-btn';
+      }, 50);
+    });
+  });
+</script>
+</body>
+</html>
